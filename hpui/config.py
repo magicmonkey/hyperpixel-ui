@@ -21,7 +21,22 @@ DEFAULTS = {
         "accent": [255, 170, 40],
         "text": [255, 255, 255],
         "dim": [140, 150, 200],
+        "warn": [200, 70, 70],  # unavailable entities, HA offline
+        "export": [80, 200, 120],  # negative values in graphs
         "screen_off_after": 120,
+    },
+    # Night mode: no colour, black background, dim grey text. Automatic between
+    # start and end; tapping the big clock toggles it until the next change.
+    "night": {
+        "start": "21:00",
+        "end": "08:00",
+        "background": [0, 0, 0],
+        "button": [22, 22, 22],
+        "accent": [95, 95, 95],
+        "text": [100, 100, 100],
+        "dim": [60, 60, 60],
+        "warn": [80, 80, 80],
+        "export": [70, 70, 70],
     },
     "centre": {"weather": None, "sensors": []},
 }

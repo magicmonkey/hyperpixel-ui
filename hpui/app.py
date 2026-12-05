@@ -4,6 +4,7 @@ A ring of circular buttons around the edge; the centre shows a clock with a
 seconds ring of dots, the date and a few HA sensors. Tapping a button shows
 its entity in the centre for a few seconds.
 """
+import datetime as dt
 import math
 import time
 
@@ -13,6 +14,7 @@ from pygame import gfxdraw
 from .backlight import set_backlight
 from .ha import ACTIVE_STATES, default_service
 from .icons import Icons
+from .theme import COLOUR_KEYS, NightSchedule
 from .views import VIEW_TYPES
 
 SIZE = 480
@@ -76,9 +78,15 @@ def blit_centred(surf, img, centre):
 class UI:
     def __init__(self, cfg, ha, screen):
         self.cfg, self.ha, self.screen = cfg, ha, screen
-        d = cfg["display"]
-        self.bg, self.btn = tuple(d["background"]), tuple(d["button"])
-        self.accent, self.text, self.dim = tuple(d["accent"]), tuple(d["text"]), tuple(d["dim"])
+        d, n = cfg["display"], cfg["night"]
+        self.themes = {
+            False: {k: tuple(d[k]) for k in COLOUR_KEYS},
+            True: {k: tuple(n[k]) for k in COLOUR_KEYS},
+        }
+        self.night_schedule = NightSchedule(n["start"], n["end"])
+        self.night = None
+        self.update_theme()
+        self.clock_rect = None  # where the big clock was drawn, for tap-to-toggle
         self.sleep_after = d["screen_off_after"]
         self.buttons = cfg["buttons"]
         n = max(len(self.buttons), 1)
@@ -121,6 +129,18 @@ class UI:
                 break
         self.text_at(text, size, colour, pos)
 
+    def update_theme(self):
+        """Switch day/night colours if the schedule or override says so."""
+        night = self.night_schedule.is_night(dt.datetime.now())
+        if night != self.night:
+            self.night, self.dirty = night, True
+            t = self.themes[night]
+            self.bg, self.btn, self.accent = t["background"], t["button"], t["accent"]
+            self.text, self.dim, self.warn, self.export = t["text"], t["dim"], t["warn"], t["export"]
+
+    def on_clock(self, pos):
+        return self.view is None and not self.overlay and self.clock_rect and self.clock_rect.collidepoint(pos)
+
     def hit(self, pos):
         for i, b in enumerate(self.buttons):
             if math.dist(pos, b["pos"]) <= BUTTON_R + TOUCH_SLOP:
@@ -135,6 +155,8 @@ class UI:
             set_backlight(True)
             return
         self.pressed = self.hit(pos)
+        if self.pressed is None and self.on_clock(pos):
+            self.pressed = "clock"
         self.dirty = True
 
     def touch_up(self, pos):
@@ -142,7 +164,11 @@ class UI:
         if self.waking:
             self.waking = False
             return
-        if self.pressed is not None and self.hit(pos) == self.pressed:
+        if self.pressed == "clock":
+            if self.on_clock(pos):  # tap the clock: toggle night mode
+                self.night_schedule.toggle(dt.datetime.now())
+                self.update_theme()
+        elif self.pressed is not None and self.hit(pos) == self.pressed:
             self.activate(self.buttons[self.pressed])
         self.pressed, self.dirty = None, True
 
@@ -170,6 +196,7 @@ class UI:
     def tick(self):
         """Update timers; returns True if a redraw is needed."""
         now = time.monotonic()
+        self.update_theme()
         if self.ha.version != self.seen_version:
             self.seen_version, self.dirty = self.ha.version, True
         for e, (before, until) in list(self.pending.items()):
@@ -224,7 +251,7 @@ class UI:
             ring(self.screen, mix(self.bg, self.accent, 0.3 + 0.5 * t), pos, r + 6, 3, self.bg)
         disc(self.screen, fill, pos, r)
         if missing:
-            ring(self.screen, (200, 70, 70), pos, r, 2, fill)
+            ring(self.screen, self.warn, pos, r, 2, fill)
         img = self.icons.render(b["icon"], 40, icon_col)
         if img is None:
             img = self.font[30].render(self.name(b)[:2], True, icon_col)
@@ -242,12 +269,14 @@ class UI:
 
     def draw_clock(self):
         now = time.localtime()
-        blit_centred(self.screen, self.font[96].render(time.strftime("%H:%M", now), True, self.text), (C, C - 30))
+        clock = self.font[96].render(time.strftime("%H:%M", now), True, self.text)
+        self.clock_rect = clock.get_rect(center=(C, C - 30)).inflate(30, 20)
+        blit_centred(self.screen, clock, (C, C - 30))
         date = time.strftime("%a %-d %b", now)
         blit_centred(self.screen, self.font[30].render(date, True, self.dim), (C, C + 25))
         if not self.ha.online:
             msg = f"Home Assistant: {self.ha.error}"[:28]
-            blit_centred(self.screen, self.font[26].render(msg, True, (230, 110, 110)), (C, C + 70))
+            blit_centred(self.screen, self.font[26].render(msg, True, self.warn), (C, C + 70))
             return
         self.draw_weather()
         for row, s in enumerate(self.cfg["centre"]["sensors"]):

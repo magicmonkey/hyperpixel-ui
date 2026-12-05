@@ -15,6 +15,15 @@ button = [25, 35, 100]      # button fill when off
 accent = [255, 170, 40]     # button fill when on, seconds dot
 screen_off_after = 120      # seconds of no touch before the backlight turns off; 0 = never
 
+[night]
+# Night mode: no colour, black background, dim grey text and greyscale camera
+# stills. On automatically between start and end; tapping the big clock on the
+# main screen toggles it until the next scheduled change.
+start = "21:00"
+end = "08:00"
+# Colours can be overridden like [display]: background, button, accent, text,
+# dim, warn, export. Defaults: black background, text [100, 100, 100].
+
 [centre]
 # Weather entity: condition icon and temperature above the clock (optional).
 weather = "weather.home"

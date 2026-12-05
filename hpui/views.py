@@ -7,7 +7,6 @@ import pygame
 
 SIZE = 480
 C = SIZE // 2
-EXPORT = (80, 200, 120)  # colour for negative values (e.g. grid export)
 
 
 def nice_ceiling(x):
@@ -96,7 +95,7 @@ class GraphView:
         if now_v is not None:
             label = fmt_power(abs(now_v) if self.negative and now_v < 0 else now_v, unit)
             word = self.negative if now_v < 0 else self.positive
-            colour = EXPORT if now_v < 0 else ui.text
+            colour = ui.export if now_v < 0 else ui.text
             ui.text_at(f"{label} {word}" if word else label, 36, colour, (C, C - 80))
 
         if self.buckets is None:
@@ -127,7 +126,7 @@ class GraphView:
         vs = [v or 0 for v in self.buckets]
         if len(xs) > 1:
             # Fill above zero in the accent colour, below zero (export) in green.
-            for colour, clip in ((ui.accent, max), (EXPORT, min)):
+            for colour, clip in ((ui.accent, max), (ui.export, min)):
                 pts = [(x, y_of(clip(v, 0))) for x, v in zip(xs, vs)]
                 fill = tuple(int(a * 0.55 + b * 0.45) for a, b in zip(ui.bg, colour))
                 pygame.draw.polygon(s, fill, [(xs[0], zero)] + pts + [(xs[-1], zero)])
@@ -164,6 +163,7 @@ class CameraView:
         self.name = spec.get("name")
         self.refresh = spec.get("refresh", 10)
         self.image = None
+        self.night_image = None  # greyscale, darkened copy for night mode
         self.taken = None
         self.error = None
         self.loading = False
@@ -192,7 +192,7 @@ class CameraView:
         if isinstance(result, Exception):
             self.error = str(result)
         else:
-            self.image, self.taken = result, time.localtime()
+            self.image, self.taken, self.night_image = result, time.localtime(), None
 
     def draw(self, s):
         ui = self.ui
@@ -202,7 +202,13 @@ class CameraView:
             msg = "Loading…" if self.loading else "Camera unavailable"
             ui.text_at(msg, 26, ui.dim, (C, C + 20))
             return
-        s.blit(self.image, (0, 0))
+        if ui.night:
+            if self.night_image is None:
+                self.night_image = pygame.transform.grayscale(self.image)
+                self.night_image.fill((90, 90, 90), special_flags=pygame.BLEND_MULT)
+            s.blit(self.night_image, (0, 0))
+        else:
+            s.blit(self.image, (0, 0))
         label = ui.font[26].render(f"{name}  {time.strftime('%H:%M:%S', self.taken)}", True, ui.text)
         pill = label.get_rect(center=(C, C + 130)).inflate(24, 12)
         shade = pygame.Surface(pill.size, pygame.SRCALPHA)
