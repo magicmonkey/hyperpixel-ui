@@ -13,8 +13,9 @@ frontend: all automation lives in HA.
 
 ## Where the code runs
 
-- **Develop on the Mac** (this repo, branch `main`, no remote). The repo is the
-  source of truth.
+- **Develop on the Mac** (this repo, branch `main`). The repo is the source of
+  truth. It uses **SHA-256 object format** (converted from SHA-1 on
+  2026-12-05; the pre-conversion `.git` is at `~/hyperpixel-git-sha1-backup`).
 - **Run on the Pi**: `ssh admin@10.1.2.32` (passwordless sudo). The app lives in
   `/home/admin/test/` (`hpui/` package + `config.toml`), with a venv at
   `/home/admin/test/.venv` built on the system Python 3.13 with
@@ -109,7 +110,8 @@ There's no test suite; verify like this:
 
 - **Commit to `main` after each new piece of functionality**, once it's
   verified and deployed. One focused commit per feature; message explains
-  why. No remote: don't push.
+  why. Don't push unless asked. The `gh` remote (GitHub) can't accept this
+  SHA-256 repo, so pushes there will fail.
 - Ask before changing the Pi's boot config, rebooting, or making
   system-level changes the user hasn't requested.
 - Keep `config.example.toml` documenting every option when adding config, and
