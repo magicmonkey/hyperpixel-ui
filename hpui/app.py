@@ -24,6 +24,7 @@ RING_R = C - 10 - BUTTON_R  # centre of the button ring
 INNER_R = RING_R - BUTTON_R - 14  # free space in the middle
 TOUCH_SLOP = 10  # extra radius that still counts as a hit
 OVERLAY_SECONDS = 3
+LONG_PRESS_SECONDS = 0.8  # hold the clock this long to turn the screen off
 PENDING_SECONDS = 4
 
 
@@ -97,7 +98,8 @@ class UI:
         self.icons = Icons()
         self.font = {s: pygame.font.Font(None, s) for s in (22, 24, 26, 30, 36, 96)}
         self.view = None  # (button index, view index) while a view replaces the clock
-        self.pressed = None  # index of button under the finger
+        self.pressed = None  # index of button under the finger, or "clock"
+        self.press_started = 0
         self.overlay = None  # (button, until)
         self.pending = {}  # entity -> (state before tap, until)
         self.awake, self.waking = True, False
@@ -157,7 +159,12 @@ class UI:
         self.pressed = self.hit(pos)
         if self.pressed is None and self.on_clock(pos):
             self.pressed = "clock"
+        self.press_started = time.monotonic()
         self.dirty = True
+
+    def touch_move(self, pos):
+        if self.pressed == "clock" and not self.on_clock(pos):
+            self.pressed = None  # slid off the clock: neither tap nor long-press
 
     def touch_up(self, pos):
         self.last_touch = time.monotonic()
@@ -165,7 +172,7 @@ class UI:
             self.waking = False
             return
         if self.pressed == "clock":
-            if self.on_clock(pos):  # tap the clock: toggle night mode
+            if self.on_clock(pos):  # short tap on the clock: toggle night mode
                 self.night_schedule.toggle(dt.datetime.now())
                 self.update_theme()
         elif self.pressed is not None and self.hit(pos) == self.pressed:
@@ -207,10 +214,17 @@ class UI:
             self.overlay, self.dirty = None, True
         if self.view:
             self.current_view().tick(now)
+        if self.pressed == "clock" and now - self.press_started >= LONG_PRESS_SECONDS:
+            self.pressed = None  # long-press on the clock: screen off now
+            self.sleep()
         if self.awake and self.sleep_after and now - self.last_touch > self.sleep_after:
-            self.awake, self.view = False, None  # wake up on the main screen
-            set_backlight(False)
+            self.sleep()
         return self.awake and (self.dirty or bool(self.pending))
+
+    def sleep(self):
+        """Backlight off; the next touch only wakes the screen, on the main screen."""
+        self.awake, self.view, self.overlay = False, None, None
+        set_backlight(False)
 
     @property
     def animating(self):
@@ -347,6 +361,8 @@ def run(cfg, ha, screenshot=None):
                 ui.touch_down((e.x * SIZE, e.y * SIZE))
             elif e.type == pygame.FINGERUP:
                 ui.touch_up((e.x * SIZE, e.y * SIZE))
+            elif e.type == pygame.FINGERMOTION:
+                ui.touch_move((e.x * SIZE, e.y * SIZE))
             elif e.type == pygame.MOUSEBUTTONDOWN and not e.touch:
                 ui.touch_down(e.pos)
             elif e.type == pygame.MOUSEBUTTONUP and not e.touch:

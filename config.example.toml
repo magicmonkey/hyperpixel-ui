@@ -19,6 +19,7 @@ screen_off_after = 120      # seconds of no touch before the backlight turns off
 # Night mode: no colour, black background, dim grey text and greyscale camera
 # stills. On automatically between start and end; tapping the big clock on the
 # main screen toggles it until the next scheduled change.
+# (Long-pressing the clock instead turns the screen off; the next touch wakes it.)
 start = "21:00"
 end = "08:00"
 # Colours can be overridden like [display]: background, button, accent, text,
