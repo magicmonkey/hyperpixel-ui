@@ -150,7 +150,11 @@ class GraphView:
 
 
 class CameraView:
-    """A still from a camera entity, filling the whole screen behind the buttons."""
+    """A still from a camera entity, filling the whole screen behind the buttons.
+
+    The still is refreshed every `refresh` seconds (default 10) while showing;
+    the previous still stays up until the next one has arrived.
+    """
 
     full_screen = True
 
@@ -158,17 +162,23 @@ class CameraView:
         self.ui = ui
         self.entity = spec["entity"]
         self.name = spec.get("name")
+        self.refresh = spec.get("refresh", 10)
         self.image = None
         self.taken = None
         self.error = None
         self.loading = False
+        self.next_fetch = 0
 
     def enter(self):
-        self.image, self.error, self.loading = None, None, True
-        self.ui.ha.run_async(self._fetch, self._loaded)
+        self.image, self.error = None, None
+        self.next_fetch = 0
+        self.tick(time.monotonic())
 
     def tick(self, now):
-        pass
+        if now >= self.next_fetch and not self.loading:
+            self.loading = True
+            self.next_fetch = now + self.refresh
+            self.ui.ha.run_async(self._fetch, self._loaded)
 
     def _fetch(self):
         img = pygame.image.load(io.BytesIO(self.ui.ha.camera_image(self.entity)), "snapshot.jpg")
@@ -193,7 +203,7 @@ class CameraView:
             ui.text_at(msg, 26, ui.dim, (C, C + 20))
             return
         s.blit(self.image, (0, 0))
-        label = ui.font[26].render(f"{name}  {time.strftime('%H:%M', self.taken)}", True, ui.text)
+        label = ui.font[26].render(f"{name}  {time.strftime('%H:%M:%S', self.taken)}", True, ui.text)
         pill = label.get_rect(center=(C, C + 130)).inflate(24, 12)
         shade = pygame.Surface(pill.size, pygame.SRCALPHA)
         pygame.draw.rect(shade, (0, 0, 0, 150), shade.get_rect(), border_radius=pill.height // 2)

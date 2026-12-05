@@ -36,7 +36,8 @@ sensors = [
 #   graph:  history of a numeric sensor in the centre (hours = 12 by default)
 #           for signed sensors, positive/negative name each direction,
 #           e.g. positive = "import", negative = "export"
-#   camera: a still from a camera entity, full screen behind the buttons
+#   camera: a still from a camera entity, full screen behind the buttons,
+#           refreshed every `refresh` seconds (default 10)
 #
 # [[button]]
 # name = "Cameras"
