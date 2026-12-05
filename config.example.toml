@@ -1,0 +1,75 @@
+# Copy to config.toml (or ~/.config/hpui/config.toml) and edit.
+#
+# Put a Home Assistant long-lived access token (HA: your profile -> Security ->
+# Long-lived access tokens) in the token_file below, or in $HA_TOKEN.
+# Without a token the UI runs in demo mode with fake states.
+
+[homeassistant]
+url = "http://homeassistant.local:8123"
+token_file = "~/.config/hpui/token"
+poll_seconds = 5
+
+[display]
+background = [0, 0, 60]     # dark blue
+button = [25, 35, 100]      # button fill when off
+accent = [255, 170, 40]     # button fill when on, seconds dot
+screen_off_after = 120      # seconds of no touch before the backlight turns off; 0 = never
+
+[centre]
+# Weather entity: condition icon and temperature above the clock (optional).
+weather = "weather.home"
+# Up to two sensors under the clock: an entity id, or a table with a short
+# name and how many decimals to show.
+sensors = [
+  { entity = "sensor.living_room_temperature", name = "Inside" },
+  { entity = "sensor.house_power", name = "Power", decimals = 0 },
+]
+
+# Up to 12 buttons, placed clockwise from the top.
+# icon: any Material Design Icon name, as in Home Assistant (default by domain).
+# name: defaults to the entity's friendly name.
+# service: what a tap calls; defaults by domain (toggle / turn_on / press / trigger / lock-unlock).
+# data: extra service data, e.g. { brightness_pct = 40 }.
+#
+# A button can instead switch the screen to "views": each tap shows the next
+# view, and a tap after the last one returns to the clock. No entity needed.
+#   graph:  history of a numeric sensor in the centre (hours = 12 by default)
+#   camera: a still from a camera entity, full screen behind the buttons
+#
+# [[button]]
+# name = "Cameras"
+# icon = "mdi:cctv"
+# views = [
+#   { type = "camera", entity = "camera.front", name = "Front" },
+#   { type = "graph", entity = "sensor.house_power", hours = 12, name = "House power" },
+# ]
+
+[[button]]
+entity = "light.living_room"
+icon = "mdi:sofa"
+
+[[button]]
+entity = "light.kitchen"
+icon = "mdi:silverware-fork-knife"
+
+[[button]]
+entity = "light.bedroom"
+icon = "mdi:bed"
+
+[[button]]
+entity = "switch.coffee_machine"
+icon = "mdi:coffee"
+
+[[button]]
+entity = "lock.front_door"
+
+[[button]]
+entity = "cover.garage_door"
+icon = "mdi:garage"
+
+[[button]]
+entity = "scene.movie_night"
+icon = "mdi:movie-open"
+
+[[button]]
+entity = "media_player.living_room"
