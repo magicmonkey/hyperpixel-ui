@@ -110,9 +110,16 @@ class UI:
         bi, vi = self.view
         return self.buttons[bi]["view_objs"][vi]
 
-    def text_at(self, text, size, colour, pos, anchor="center"):
-        img = self.font[size].render(text, True, colour)
+    def text_at(self, text, size, colour, pos, anchor="center", background=None):
+        img = self.font[size].render(text, True, colour, background)
         self.screen.blit(img, img.get_rect(**{anchor: (int(pos[0]), int(pos[1]))}))
+
+    def text_fit(self, text, sizes, colour, pos, max_width):
+        """Draw text at the first font size in `sizes` that fits max_width."""
+        for size in sizes:
+            if self.font[size].size(text)[0] <= max_width:
+                break
+        self.text_at(text, size, colour, pos)
 
     def hit(self, pos):
         for i, b in enumerate(self.buttons):

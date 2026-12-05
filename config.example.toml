@@ -34,6 +34,8 @@ sensors = [
 # A button can instead switch the screen to "views": each tap shows the next
 # view, and a tap after the last one returns to the clock. No entity needed.
 #   graph:  history of a numeric sensor in the centre (hours = 12 by default)
+#           for signed sensors, positive/negative name each direction,
+#           e.g. positive = "import", negative = "export"
 #   camera: a still from a camera entity, full screen behind the buttons
 #
 # [[button]]
