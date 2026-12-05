@@ -1,10 +1,9 @@
 [project]
-name = "hyperpixel"
+name = "hpui"
 version = "0.1.0"
-description = "Add your description here"
+description = "Round Home Assistant touch UI for the Pimoroni HyperPixel 2.1 Round"
 readme = "README.md"
-requires-python = ">=3.14"
-dependencies = [
-    "hyperpixel2r>=0.0.1",
-    "rpi-gpio>=0.7.1 ; sys_platform == 'linux'",
-]
+requires-python = ">=3.13"
+# pygame comes from Debian's python3-pygame on the Pi (the PyPI wheel lacks
+# KMS/DRM support), so the venv is created with --system-site-packages.
+dependencies = []
