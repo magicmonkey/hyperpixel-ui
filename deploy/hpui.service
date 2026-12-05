@@ -1,0 +1,24 @@
+# Starts hpui on the HyperPixel at boot.
+# Install: sudo install -m 644 deploy/hpui.service /etc/systemd/system/
+#          sudo systemctl daemon-reload && sudo systemctl enable --now hpui
+# Logs:    journalctl -u hpui -f
+[Unit]
+Description=hpui - Home Assistant touch UI on the HyperPixel 2.1 Round
+# The panel must be initialised first; HA is reached over the network.
+After=hyperpixel2r-init.service network-online.target systemd-user-sessions.service
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=admin
+Group=admin
+# Display (/dev/dri), touchscreen (/dev/input) and backlight (sysfs, video group).
+SupplementaryGroups=video input render
+WorkingDirectory=/home/admin/test
+Environment=PYTHONUNBUFFERED=1
+ExecStart=/home/admin/test/.venv/bin/python -m hpui
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

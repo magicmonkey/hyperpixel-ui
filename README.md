@@ -20,6 +20,18 @@ python -m hpui --demo          # fake Home Assistant states
 python -m hpui --screenshot out.png   # render one frame off-screen
 ```
 
+### Starting at boot
+
+`deploy/hpui.service` runs hpui as a systemd service (as `admin`, from
+`/home/admin/test`), after the panel init service, restarting it if it exits:
+
+```sh
+sudo install -m 644 deploy/hpui.service /etc/systemd/system/
+sudo systemctl daemon-reload && sudo systemctl enable --now hpui
+sudo systemctl restart hpui    # after deploying changes
+journalctl -u hpui -f          # logs
+```
+
 ## Configuration
 
 Copy `config.example.toml` to `config.toml` (or `~/.config/hpui/config.toml`)
