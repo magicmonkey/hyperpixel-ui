@@ -47,5 +47,6 @@ the UI runs in demo mode.
 - `hpui/views.py`: graph and camera views
 - `hpui/ha.py`: Home Assistant REST client (standard library only) and demo mode
 - `hpui/config.py`: config loading and defaults
+- `hpui/theme.py`: day/night colours and the night-mode schedule
 - `hpui/icons.py`: `mdi:` icon font support
 - `hpui/backlight.py`: backlight control via sysfs
